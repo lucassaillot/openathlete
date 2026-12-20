@@ -4,6 +4,7 @@ import { Cron } from '@nestjs/schedule';
 
 import type { ApiEnvSchemaType } from '@openathlete/shared';
 
+import { getAppRole } from 'src/common/utils/app-role.util';
 import { brand } from 'src/modules/notification/emails/core/brand';
 import { buildMessageThreadNotificationEmail } from 'src/modules/notification/emails/templates/message-thread-notification.template';
 import { EmailService } from 'src/modules/notification/services/email.service';
@@ -24,6 +25,9 @@ export class MessageNotificationScheduler {
   // Run every minute to evaluate which threads need a grouped notification
   @Cron('* * * * *')
   async sendBatchedMessageNotifications() {
+    // Crons run in the API process only, so a worker container does not
+    // fire them a second time.
+    if (getAppRole() === 'worker') return;
     const appUrl = this.configService.get('APP_URL');
     if (!appUrl) return;
 

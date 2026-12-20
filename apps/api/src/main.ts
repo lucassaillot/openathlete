@@ -1,9 +1,14 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { ApiEnvSchemaType } from '@openathlete/shared';
 
+import {
+  getAppRole,
+  warnIgnoredWorkerFlags,
+} from './common/utils/app-role.util';
 import './instrument';
 import { AppModule } from './modules/app.module';
 
@@ -11,6 +16,10 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
   });
+
+  const role = getAppRole();
+  Logger.log(`Starting with APP_ROLE=${role}`, 'Bootstrap');
+  warnIgnoredWorkerFlags();
 
   const configService = app.get(ConfigService<ApiEnvSchemaType, true>);
   const corsOrigins = configService.get('CORS_ORIGINS');

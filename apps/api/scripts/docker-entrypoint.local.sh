@@ -7,6 +7,16 @@ if [ -z "$DATABASE_URL" ]; then
   exit 1
 fi
 
+APP_ROLE="${APP_ROLE:-api}"
+echo "APP_ROLE=$APP_ROLE"
+
+# The worker only consumes queues: migrations and the Strava webhook
+# subscription are the API container's job.
+if [ "$APP_ROLE" = "worker" ]; then
+  cd /app/apps/api
+  exec node dist/main.js
+fi
+
 cd /app/libs/database
 
 export DATABASE_URL

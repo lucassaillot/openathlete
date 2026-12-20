@@ -7,6 +7,8 @@ import {
   normalizeWorkoutForExport,
 } from '@openathlete/shared';
 
+import { getAppRole } from 'src/common/utils/app-role.util';
+
 import { PrismaService } from '../prisma/services/prisma.service';
 import { ProviderExportService } from './export.service';
 
@@ -49,6 +51,9 @@ export class ProviderExportScheduler {
   // Run daily at 00:10 UTC
   @Cron('10 0 * * *', { timeZone: 'UTC' })
   async syncDailyExports() {
+    // Crons run in the API process only, so a worker container does not
+    // fire them a second time.
+    if (getAppRole() === 'worker') return;
     this.logger.log('Starting daily provider export sync');
     await this.syncExportsForWindow();
   }

@@ -5,6 +5,8 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 
 import { ApiEnvSchemaType } from '@openathlete/shared';
 
+import { runsQueueWorkers, workerFlags } from 'src/common/utils/app-role.util';
+
 import { CalendarModule } from '../calendar/calendar.module';
 import { CoreModule } from '../core';
 import { PrismaService } from '../prisma/services/prisma.service';
@@ -131,9 +133,7 @@ function parseRedisUrl(redisUrl: string): {
       useFactory: (configService: ConfigService<ApiEnvSchemaType, true>) => {
         const redisUrl = configService.get('REDIS_URL');
         const logger = new Logger('QueueModule');
-        const isWorker =
-          configService.get('ENABLE_ACTIVITY_IMPORT') === true ||
-          configService.get('ENABLE_ACTIVITY_PROCESSING') === true;
+        const isWorker = runsQueueWorkers();
 
         const redisOptions = {
           retryStrategy: (times: number) => {
@@ -285,15 +285,13 @@ function parseRedisUrl(redisUrl: string): {
     PrismaService,
     QueueService,
     TrainingLoadEstimationService,
-    // Note: We use process.env here because ConfigService is not available
-    // at module definition time. The value is validated by envValidationSchema.
-    ...(process.env.ENABLE_ACTIVITY_IMPORT === 'true'
+    // Consumers (@Processor) are only registered in the worker process.
+    // The API process only produces jobs. See app-role.util.ts.
+    ...(workerFlags.activityImport
       ? [ActivityImportProcessor, StravaWebhookProcessor]
       : []),
-    ...(process.env.ENABLE_ACTIVITY_PROCESSING === 'true'
-      ? [ActivityProcessingProcessor]
-      : []),
-    ...(process.env.ENABLE_TRAINING_LOAD_ESTIMATION === 'true'
+    ...(workerFlags.activityProcessing ? [ActivityProcessingProcessor] : []),
+    ...(workerFlags.trainingLoadEstimation
       ? [TrainingLoadEstimationProcessor]
       : []),
   ],

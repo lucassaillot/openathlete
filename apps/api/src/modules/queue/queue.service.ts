@@ -214,6 +214,12 @@ export class QueueService {
     await this.stravaWebhookQueue.add('process', { payload }, { jobId });
   }
 
+  /** Readiness probe: PING Redis through the queue connection. */
+  async pingRedis(): Promise<void> {
+    const client = await this.stravaWebhookQueue.client;
+    await client.ping();
+  }
+
   async getQueueStats() {
     const [importStats, processingStats, stravaWebhookStats] =
       await Promise.all([
