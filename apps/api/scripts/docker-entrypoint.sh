@@ -28,6 +28,20 @@ if [ -n "$REDIS_URL" ]; then
   esac
 fi
 
+APP_ROLE="${APP_ROLE:-api}"
+log "APP_ROLE=$APP_ROLE"
+
+# The worker only consumes queues: migrations and the Strava webhook
+# subscription are the API container's job.
+if [ "$APP_ROLE" = "worker" ]; then
+  log "Starting worker (node dist/main.js)"
+  cd /app/apps/api
+  if [ "$(id -u)" = "0" ]; then
+    exec su-exec openathlete node dist/main.js
+  fi
+  exec node dist/main.js
+fi
+
 if [ "${SKIP_MIGRATIONS:-false}" = "true" ]; then
   log "Skipping database migrations (SKIP_MIGRATIONS=true)"
 else

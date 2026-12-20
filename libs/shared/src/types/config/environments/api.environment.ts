@@ -317,6 +317,15 @@ export const ApiEnvSchema = z
         'Firebase Admin service account JSON as a string (optional, required for Firebase Auth ID token verification)',
       ),
 
+    // Process role: 'api' (HTTP, produces jobs), 'worker' (consumes queues),
+    // 'all' (both, local development only). ENABLE_* flags below only take
+    // effect in 'worker' and 'all'.
+    APP_ROLE: z
+      .enum(['api', 'worker', 'all'])
+      .optional()
+      .default('api')
+      .describe('Process role: api, worker or all'),
+
     // Feature flags
     ENABLE_ACTIVITY_IMPORT: z
       .string()

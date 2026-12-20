@@ -109,6 +109,10 @@ services:
       # Firebase (optional)
       FIREBASE_FUNCTIONS_URL: ${FIREBASE_FUNCTIONS_URL:-}
       
+      # Process role: 'all' runs HTTP + queue workers in one process (dev only).
+      # In production use 'api' here and a separate container with 'worker'.
+      APP_ROLE: ${APP_ROLE:-all}
+
       # Feature flags
       ENABLE_ACTIVITY_IMPORT: ${ENABLE_ACTIVITY_IMPORT:-false}
       ENABLE_ACTIVITY_PROCESSING: ${ENABLE_ACTIVITY_PROCESSING:-false}

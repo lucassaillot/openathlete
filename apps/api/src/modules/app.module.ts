@@ -7,6 +7,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 
 import { ApiEnvSchema } from '@openathlete/shared';
 
+import { workerFlags } from 'src/common/utils/app-role.util';
 import {
   ActivityFeedbackExtractionListener,
   ActivityFeedbackListener,
@@ -22,6 +23,7 @@ import { AppController } from './app.controller';
 import { AuthModule } from './auth';
 import { CalendarModule } from './calendar/calendar.module';
 import { CoreModule } from './core';
+import { HealthController } from './health.controller';
 import { MessagesModule } from './messages/messages.module';
 import { NotificationModule } from './notification';
 import { PrismaService } from './prisma/services/prisma.service';
@@ -64,7 +66,7 @@ import { SeoPlanModule } from './seo/seo-plan.module';
     QueueModule,
     SeoPlanModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, HealthController],
   providers: [
     {
       provide: APP_FILTER,
@@ -72,11 +74,10 @@ import { SeoPlanModule } from './seo/seo-plan.module';
     },
     PrismaService,
     NotificationListener,
-    // Only register listeners that depend on activity processing
-    // if ENABLE_ACTIVITY_PROCESSING is true so they run on the same instances.
-    // Note: We use process.env here because ConfigService is not available
-    // at module definition time. The value is validated by envValidationSchema.
-    ...(process.env.ENABLE_ACTIVITY_PROCESSING === 'true'
+    // Activity pipeline listeners react to ActivityImportedEvent, which is
+    // emitted in-process by ActivityProcessingProcessor: register them only
+    // in the worker process, next to that processor. See app-role.util.ts.
+    ...(workerFlags.activityProcessing
       ? [
           TrainingLoadListener,
           ActivityFeedbackListener,
